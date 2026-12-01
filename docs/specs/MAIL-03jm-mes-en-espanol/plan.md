@@ -7,6 +7,7 @@
 - **Por qué no un mapa por idioma ni Intl:** dos arrays de 12 bastan; Intl en Deno/Node no garantiza las
   abreviaturas exactas del BAC.
 - **Test:** caso en `bankEmail.test.ts` derivado del fixture real de compra, cambiando solo la fecha.
-- **Recuperación de los correos de dic ya marcados como ilegibles:** fuera del código. El sync no re-descarga
-  los ids que están en `unread_bank_emails`; tras el deploy el dev borra esas filas y el cron los lee.
+- **Recuperación de los correos de dic ya marcados como ilegibles:** `unreadIds` deja fuera de "conocidos" los
+  de los últimos 7 días (por `received_at`), así se re-descargan y, si ahora parsean, entran a `transactions`.
+  Si siguen ilegibles, el upsert ignoreDuplicates no re-avisa.
 - **Riesgos:** ninguno con invariantes (sin esquema, sin montos nuevos, upsert idempotente por `email_message_id`).
