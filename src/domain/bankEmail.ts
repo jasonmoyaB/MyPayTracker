@@ -13,7 +13,10 @@ export type ParsedMovement = {
 // Separador tolerante: espacios, saltos de línea y los "|" de tablas convertidas a texto.
 const S = '[\\s|]*'
 const CR_OFFSET = '-06:00' // Costa Rica no usa horario de verano.
+// MAIL-03jm: el BAC pasó de inglés ("Dec 1") a español ("Dic 1") en dic 2026; se aceptan ambos ("Set" = Sep en CR).
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Set', 'Oct', 'Nov', 'Dic']
+const monthNumber = (name: string) => (MONTHS.indexOf(name) + 1) || (MESES.indexOf(name) + 1)
 const ENTITIES: Record<string, string> = {
   nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'",
   aacute: 'á', eacute: 'é', iacute: 'í', oacute: 'ó', uacute: 'ú', ntilde: 'ñ', uuml: 'ü',
@@ -50,7 +53,7 @@ export function parseBacPurchase(text: string): ParsedMovement | null {
   const merchant = text.match(new RegExp(`Comercio:${S}(.+?)${S}Ciudad`))
   const date = text.match(new RegExp(`Fecha:${S}([A-Z][a-z]{2})\\s+(\\d{1,2}),\\s*(\\d{4}),\\s*(\\d{1,2}):(\\d{2})`))
   if (!amount || !merchant || !date) return null
-  const month = MONTHS.indexOf(date[1]) + 1
+  const month = monthNumber(date[1])
   if (month === 0) return null
   return {
     amountCents: toCents(amount[2], amount[3]),

@@ -20,6 +20,11 @@ describe('AC-1: compra BAC', () => {
   it('compra en dólares conserva la moneda', () => {
     expect(parseBacPurchase(compraUsd)).toMatchObject({ amountCents: 2_000, currency: 'USD', occurredAt: '2026-10-09T16:59:00-06:00' })
   })
+  it('MAIL-03jm: desde dic 2026 el BAC manda el mes en español ("Dic 1")', () => {
+    expect(parseBacPurchase(compraCrc.replace('Oct 26', 'Dic 1'))?.occurredAt).toBe('2026-12-01T18:59:00-06:00')
+    expect(parseBacPurchase(compraCrc.replace('Oct 26', 'Ene 5'))?.occurredAt).toBe('2026-01-05T18:59:00-06:00')
+    expect(parseBacPurchase(compraCrc.replace('Oct 26', 'Ago 5'))?.occurredAt).toBe('2026-08-05T18:59:00-06:00')
+  })
   it('AC-3: tipo distinto de COMPRA → null', () => {
     expect(parseBacPurchase(compraCrc.replace('COMPRA', 'DEVOLUCION'))).toBeNull()
   })
