@@ -4,6 +4,7 @@ import compraCrc from './__fixtures__/bac-compra-crc.txt?raw'
 import compraUsd from './__fixtures__/bac-compra-usd.txt?raw'
 import sinpeOk from './__fixtures__/bac-sinpe-acreditado.txt?raw'
 import sinpeRechazado from './__fixtures__/bac-sinpe-rechazado.txt?raw'
+import sinpeEnviado from './__fixtures__/bac-sinpe-movil-enviado.txt?raw'
 import compraHtml from './__fixtures__/bac-compra-html.html?raw'
 import compraNueva from './__fixtures__/bac-compra-formato-nuevo.txt?raw'
 
@@ -19,6 +20,11 @@ describe('AC-1: compra BAC', () => {
   })
   it('compra en dólares conserva la moneda', () => {
     expect(parseBacPurchase(compraUsd)).toMatchObject({ amountCents: 2_000, currency: 'USD', occurredAt: '2026-10-09T16:59:00-06:00' })
+  })
+  it('MAIL-03jm: desde dic 2026 el BAC manda el mes en español ("Dic 1")', () => {
+    expect(parseBacPurchase(compraCrc.replace('Oct 26', 'Dic 1'))?.occurredAt).toBe('2026-12-01T18:59:00-06:00')
+    expect(parseBacPurchase(compraCrc.replace('Oct 26', 'Ene 5'))?.occurredAt).toBe('2026-01-05T18:59:00-06:00')
+    expect(parseBacPurchase(compraCrc.replace('Oct 26', 'Ago 5'))?.occurredAt).toBe('2026-08-05T18:59:00-06:00')
   })
   it('AC-3: tipo distinto de COMPRA → null', () => {
     expect(parseBacPurchase(compraCrc.replace('COMPRA', 'DEVOLUCION'))).toBeNull()
@@ -58,6 +64,18 @@ describe('AC-2: SINPE BAC', () => {
   })
   it('AC-3: SINPE rechazado → null', () => {
     expect(parseBacSinpe(sinpeRechazado)).toBeNull()
+  })
+  it('MAIL-04jm: SINPE Móvil enviado (fixture real anonimizado) → gasto sinpe con hora 24h', () => {
+    expect(parseBacSinpe(sinpeEnviado)).toEqual({
+      amountCents: 100_000,
+      currency: 'CRC',
+      direction: 'out',
+      description: 'SINPE: gato_raso______',
+      occurredAt: '2026-12-04T17:13:00-06:00',
+      paymentMethod: 'sinpe',
+    })
+    expect(parseBacSinpe(sinpeEnviado.replace('Colones', 'Dólares'))).toMatchObject({ currency: 'USD' })
+    expect(looksLikeMovement(sinpeEnviado)).toBe(true)
   })
 })
 

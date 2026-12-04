@@ -8,12 +8,17 @@ export type ParsedMovement = {
   direction: 'in' | 'out'
   description: string
   occurredAt: string
+  // MAIL-04jm: solo el SINPE enviado lo trae; sin él la Edge Function guarda 'cash' (default de 0007).
+  paymentMethod?: 'sinpe'
 }
 
 // Separador tolerante: espacios, saltos de línea y los "|" de tablas convertidas a texto.
 const S = '[\\s|]*'
 const CR_OFFSET = '-06:00' // Costa Rica no usa horario de verano.
+// MAIL-03jm: el BAC pasó de inglés ("Dec 1") a español ("Dic 1") en dic 2026; se aceptan ambos ("Set" = Sep en CR).
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Set', 'Oct', 'Nov', 'Dic']
+const monthNumber = (name: string) => (MONTHS.indexOf(name) + 1) || (MESES.indexOf(name) + 1)
 const ENTITIES: Record<string, string> = {
   nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'",
   aacute: 'á', eacute: 'é', iacute: 'í', oacute: 'ó', uacute: 'ú', ntilde: 'ñ', uuml: 'ü',
@@ -50,7 +55,7 @@ export function parseBacPurchase(text: string): ParsedMovement | null {
   const merchant = text.match(new RegExp(`Comercio:${S}(.+?)${S}Ciudad`))
   const date = text.match(new RegExp(`Fecha:${S}([A-Z][a-z]{2})\\s+(\\d{1,2}),\\s*(\\d{4}),\\s*(\\d{1,2}):(\\d{2})`))
   if (!amount || !merchant || !date) return null
-  const month = MONTHS.indexOf(date[1]) + 1
+  const month = monthNumber(date[1])
   if (month === 0) return null
   return {
     amountCents: toCents(amount[2], amount[3]),
@@ -67,9 +72,29 @@ const SINPE_RE = new RegExp(
     'D[ií]a y hora:? (\\d{2})/(\\d{2})/(\\d{4}) (\\d{1,2}):(\\d{2}):(\\d{2}) ([ap])\\.\\s?m\\.',
 )
 
+// MAIL-04jm: SINPE Móvil que el titular envía. Otra plantilla: "se aplicó correctamente el dd/mm/aaaa a las HH:MM" (24 h).
+const SINPE_SENT_RE = new RegExp(
+  'realiz[oó] una transferencia SINPE M[oó]vil desde su cuenta.*? por un monto de ([\\d,]+)\\.(\\d{2}) (Colones|D[oó]lares)' +
+    '.*? por concepto de (.*?), la cual se aplic[oó] correctamente el (\\d{2})/(\\d{2})/(\\d{4}) a las (\\d{1,2}):(\\d{2})',
+)
+
+function parseSinpeSent(text: string): ParsedMovement | null {
+  const m = text.match(SINPE_SENT_RE)
+  if (!m) return null
+  const [, integer, decimals, currencyWord, concept, day, month, year, hour, minute] = m
+  return {
+    amountCents: toCents(integer, decimals),
+    currency: currencyWord === 'Colones' ? 'CRC' : 'USD',
+    direction: 'out',
+    description: `SINPE: ${concept.trim()}`,
+    occurredAt: crIso(year, Number(month), day, Number(hour), minute),
+    paymentMethod: 'sinpe',
+  }
+}
+
 export function parseBacSinpe(text: string): ParsedMovement | null {
   const m = text.match(SINPE_RE)
-  if (!m) return null
+  if (!m) return parseSinpeSent(text)
   const [, integer, decimals, currencyWord, concept, day, month, year, hour, minute, second, ampm] = m
   const hour24 = (Number(hour) % 12) + (ampm === 'p' ? 12 : 0)
   return {

@@ -105,6 +105,8 @@ Deno.serve(async (req) => {
         amount: toNumeric(parsed.amountCents),
         currency: parsed.currency,
         direction: parsed.direction,
+        // MAIL-04jm: explícito en todas las filas; un upsert en lote con claves distintas mandaría null.
+        payment_method: parsed.paymentMethod ?? 'cash',
         source: 'email_regex',
         description: parsed.description,
         occurred_at: parsed.occurredAt,

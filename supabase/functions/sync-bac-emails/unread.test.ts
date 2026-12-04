@@ -17,12 +17,19 @@ describe('MAIL-02jm-T03: correos ilegibles', () => {
     const { db, eqs } = fakeDb(state)
     const send = vi.fn<SendPush>(async () => {})
     await saveUnread(db, 'owner', [ilegible], async () => send)
-    expect(await unreadIds(db, 'owner')).toEqual(['m1'])
+    expect(await unreadIds(db, 'owner', new Date('2026-12-10'))).toEqual(['m1'])
     await saveUnread(db, 'owner', [ilegible], async () => send)
     expect(sent(send)).toEqual([unreadNotification(ilegible.received_at)])
     expect(state.unread_bank_emails).toEqual([{ user_id: 'owner', ...ilegible }])
     // service_role sin RLS: se filtra por el dueño a mano.
     expect(eqs).toContainEqual(['unread_bank_emails', 'user_id', 'owner'])
+  })
+  it('MAIL-03jm: los de los últimos 7 días no cuentan como conocidos → se reintentan (fix de parser los recupera)', async () => {
+    const state = { unread_bank_emails: [] as Record<string, unknown>[], push_subscriptions: [sub] }
+    const { db } = fakeDb(state)
+    await saveUnread(db, 'owner', [ilegible], async () => null)
+    expect(await unreadIds(db, 'owner', new Date('2026-11-30'))).toEqual([])
+    expect(await unreadIds(db, 'owner', new Date('2026-12-05'))).toEqual(['m1'])
   })
   it('AC-3/AC-4: sin monto o SINPE rechazado (notify false) se guarda pero no avisa ni pide VAPID', async () => {
     const state = { unread_bank_emails: [] as Record<string, unknown>[], push_subscriptions: [sub] }

@@ -47,3 +47,9 @@ describe('MAIL-02jm-T03: el cron no re-descarga los ilegibles', () => {
     expect(source).toMatch(/await saveUnread\(db, env\('OWNER_USER_ID'\), unread\)/)
   })
 })
+
+describe('MAIL-04jm: método de pago del correo', () => {
+  it('cada fila lleva payment_method (sinpe del parser o cash)', () => {
+    expect(source).toMatch(/payment_method: parsed\.paymentMethod \?\? 'cash'/)
+  })
+})
