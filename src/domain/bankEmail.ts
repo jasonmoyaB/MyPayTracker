@@ -8,6 +8,8 @@ export type ParsedMovement = {
   direction: 'in' | 'out'
   description: string
   occurredAt: string
+  // MAIL-04jm: solo el SINPE enviado lo trae; sin él la Edge Function guarda 'cash' (default de 0007).
+  paymentMethod?: 'sinpe'
 }
 
 // Separador tolerante: espacios, saltos de línea y los "|" de tablas convertidas a texto.
@@ -70,9 +72,29 @@ const SINPE_RE = new RegExp(
     'D[ií]a y hora:? (\\d{2})/(\\d{2})/(\\d{4}) (\\d{1,2}):(\\d{2}):(\\d{2}) ([ap])\\.\\s?m\\.',
 )
 
+// MAIL-04jm: SINPE Móvil que el titular envía. Otra plantilla: "se aplicó correctamente el dd/mm/aaaa a las HH:MM" (24 h).
+const SINPE_SENT_RE = new RegExp(
+  'realiz[oó] una transferencia SINPE M[oó]vil desde su cuenta.*? por un monto de ([\\d,]+)\\.(\\d{2}) (Colones|D[oó]lares)' +
+    '.*? por concepto de (.*?), la cual se aplic[oó] correctamente el (\\d{2})/(\\d{2})/(\\d{4}) a las (\\d{1,2}):(\\d{2})',
+)
+
+function parseSinpeSent(text: string): ParsedMovement | null {
+  const m = text.match(SINPE_SENT_RE)
+  if (!m) return null
+  const [, integer, decimals, currencyWord, concept, day, month, year, hour, minute] = m
+  return {
+    amountCents: toCents(integer, decimals),
+    currency: currencyWord === 'Colones' ? 'CRC' : 'USD',
+    direction: 'out',
+    description: `SINPE: ${concept.trim()}`,
+    occurredAt: crIso(year, Number(month), day, Number(hour), minute),
+    paymentMethod: 'sinpe',
+  }
+}
+
 export function parseBacSinpe(text: string): ParsedMovement | null {
   const m = text.match(SINPE_RE)
-  if (!m) return null
+  if (!m) return parseSinpeSent(text)
   const [, integer, decimals, currencyWord, concept, day, month, year, hour, minute, second, ampm] = m
   const hour24 = (Number(hour) % 12) + (ampm === 'p' ? 12 : 0)
   return {
