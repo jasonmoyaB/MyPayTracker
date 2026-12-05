@@ -57,6 +57,9 @@ describe('AC-2: resumen_mes', () => {
   })
   it('GAS-01jm AC-4: cuenta la cuota del mes de una compra con tarjeta de meses antes, no la compra entera', async () => {
     const ledger = ledgerOf([mov('2026-10-27T15:00:00-06:00', 19_400_000, { paymentMethod: 'credit', installments: 12, description: 'Pantalla' })])
+    vi.useFakeTimers({ now: new Date('2026-12-19T12:00:00-06:00') }) // GAS-02jm: antes del 20 la cuota de dic no suma
+    expect(payload(await call('resumen_mes', { mes: '2026-12' }, undefined, ledger))).toMatchObject({ gastos: '0.00' })
+    vi.setSystemTime(new Date('2026-12-20T12:00:00-06:00'))
     expect(payload(await call('resumen_mes', { mes: '2026-12' }, undefined, ledger))).toMatchObject({ gastos: '16166.66' })
     expect(payload(await call('resumen_mes', { mes: '2026-10' }, undefined, ledger))).toMatchObject({ gastos: '0.00' })
   })

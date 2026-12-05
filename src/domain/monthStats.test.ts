@@ -125,7 +125,8 @@ describe('MOV-03jm-T01 AC-4: el gasto SINPE sigue contando en los gastos del mes
 describe('GAS-01jm: monthlyCharges (gastos del mes = lo que se paga ese mes)', () => {
   const buy = (occurredAt: string, amountCents: number, paymentMethod: SpendMovement['paymentMethod'], installments = 1, description = 'X') =>
     ({ ...m(occurredAt, amountCents, 'out', description), paymentMethod, installments })
-  const expenseIn = (movements: ReturnType<typeof buy>[], month: string) => monthStats(monthlyCharges(movements), parseMonth(month)!).expenseCents
+  const later = new Date('2030-01-01T00:00:00Z') // GAS-02jm: con todas las cuotas ya vencidas
+  const expenseIn = (movements: ReturnType<typeof buy>[], month: string) => monthStats(monthlyCharges(movements, later), parseMonth(month)!).expenseCents
 
   it('AC-1: pantalla ₡194 000 a 12 meses del 27/11 → nov ₡0, dic ₡16 166,74, ene ₡16 166,66', () => {
     const tv = [buy('2026-11-27T15:00:00-06:00', 19_400_000, 'credit', 12, 'Pantalla')]
@@ -150,10 +151,10 @@ describe('TC-11jm-T02: el pago de tarjeta se marca explícito', () => {
   const nov = parseMonth('2026-11')!
   const g = (description: string, amountCents: number, paymentMethod: SpendMovement['paymentMethod'], source = 'manual'): SpendMovement =>
     ({ ...m('2026-11-05T10:00:00-06:00', amountCents, 'out', description, 'CRC', source), paymentMethod })
-  const expense = (ms: SpendMovement[]) => monthStats(monthlyCharges(ms), nov).expenseCents
+  const expense = (ms: SpendMovement[]) => monthStats(monthlyCharges(ms, nov), nov).expenseCents
   it('AC-1: gasto manual "Super Visa" en efectivo cuenta en gastos del mes', () => {
     expect(expense([g('Super Visa', 5_000_00, 'cash')])).toBe(5_000_00)
-    expect(topExpenses(monthlyCharges([g('Super Visa', 5_000_00, 'cash')]), nov)).toEqual([{ description: 'Super Visa', cents: 5_000_00 }])
+    expect(topExpenses(monthlyCharges([g('Super Visa', 5_000_00, 'cash')], nov), nov)).toEqual([{ description: 'Super Visa', cents: 5_000_00 }])
   })
   it('AC-2: "Pago" con forma "Pago de tarjeta" no cuenta en gastos del mes', () => {
     expect(expense([g('Pago', 50_000_00, 'card_payment')])).toBe(0)
@@ -162,5 +163,15 @@ describe('TC-11jm-T02: el pago de tarjeta se marca explícito', () => {
     expect(expense([g('PAGO TARJETA BAC', 50_000_00, 'cash', 'email_regex')])).toBe(0)
     expect(isCardPaymentMovement(g('PAGO TARJETA BAC', 1, 'cash', 'email_ai'))).toBe(true)
     expect(isCardPaymentMovement(g('PAGO TARJETA BAC', 1, 'cash'))).toBe(false)
+  })
+})
+
+describe('GAS-02jm: la cuota suma el día que vence', () => {
+  const tv = { ...m('2026-11-27T15:00:00-06:00', 19_400_000, 'out', 'Pantalla'), paymentMethod: 'credit' as const, installments: 12 }
+  const cash = { ...m('2026-12-04T13:00:00-06:00', 990_000, 'out', 'Almuerzo'), paymentMethod: 'cash' as const }
+  const expenseAt = (now: string) => { const at = new Date(now); return monthStats(monthlyCharges([tv, cash], at), at).expenseCents }
+  it('AC-1/AC-2: el 19/12 solo cuenta el efectivo; el 20/12 se suma la cuota', () => {
+    expect(expenseAt('2026-12-19T23:59:00-06:00')).toBe(990_000)
+    expect(expenseAt('2026-12-20T12:00:00-06:00')).toBe(990_000 + 1_616_674)
   })
 })

@@ -36,7 +36,7 @@ export function DashboardView({ settings, transactions, budgets = [], goals = []
   const limitCents = freeCents === null ? null : freeCents - dueNextCents
   const spendCents = avgMonthlySpend(transactions, now)
   // GAS-01jm-T02: "Este mes" y "Top gastos" cuentan la cuota que vence este mes, no la compra entera.
-  const charges = monthlyCharges(transactions)
+  const charges = monthlyCharges(transactions, now)
   return (
     <div className="dashboard">
       <BalanceCard summary={summary} usdRateCents={settings.usdRateCents} />

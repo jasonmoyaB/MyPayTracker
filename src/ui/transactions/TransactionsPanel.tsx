@@ -53,7 +53,7 @@ function FilteredList({ transactions, filter, onFilterChange, onSaved }: Filtere
     <>
       <MovementFilters filter={filter} now={now} onChange={onFilterChange} />
       {/* GAS-01jm-T02: los totales cuentan lo que se paga en el rango; la lista muestra cada movimiento tal cual. */}
-      <FilterTotals totals={filterTotals(applyFilter(monthlyCharges(transactions), filter))} />
+      <FilterTotals totals={filterTotals(applyFilter(monthlyCharges(transactions, now), filter))} />
       <button type="button" className="secondary" disabled={shown.length === 0}
         onClick={() => downloadCsv(movementsCsv(shown, categoryOf), now)}>Exportar CSV</button>
       {shown.length === 0 ? (

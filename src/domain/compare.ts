@@ -17,7 +17,7 @@ export function compareMonths(movements: BudgetMovement[], now: Date): MonthComp
   const lastStartMs = Date.UTC(y, mo - 1, 1) + CR_OFFSET_MS
   const lastEndMs = Date.UTC(y, mo - 1, lastDay + 1) + CR_OFFSET_MS
   const totals = new Map<Category, { thisCents: number; lastCents: number }>()
-  for (const m of monthlyCharges(movements)) {
+  for (const m of monthlyCharges(movements, now)) {
     const at = Date.parse(m.occurredAt)
     const isThis = at >= startMs && at <= now.getTime()
     if (m.direction !== 'out' || m.currency !== 'CRC' || (!isThis && (at < lastStartMs || at >= lastEndMs))) continue

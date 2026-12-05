@@ -95,10 +95,13 @@ export function avgMonthlySpend(movements: SpendMovement[], now: Date): number {
 
 // GAS-01jm-T01: el gasto del mes es lo que se paga ese mes. Una compra con tarjeta cuenta como sus cuotas, cada una
 // en el 20 en que vence (corte el 6: creditDueAt); el pago de la tarjeta sale porque serían esas mismas cuotas otra vez.
-export function monthlyCharges<T extends SpendMovement & { installments?: number }>(movements: T[]): T[] {
+// GAS-02jm-T01: la cuota aún no vencida (dueAt > now) no suma: los gastos del mes crecen día a día.
+export function monthlyCharges<T extends SpendMovement & { installments?: number }>(movements: T[], now: Date): T[] {
   return movements.flatMap((m) => {
     if (m.paymentMethod === 'credit') {
-      return installmentDues(m.occurredAt, m.amountCents, m.installments ?? 1).map((d) => ({ ...m, amountCents: d.cents, occurredAt: d.dueAt }))
+      return installmentDues(m.occurredAt, m.amountCents, m.installments ?? 1)
+        .filter((d) => Date.parse(d.dueAt) <= now.getTime())
+        .map((d) => ({ ...m, amountCents: d.cents, occurredAt: d.dueAt }))
     }
     return m.direction === 'out' && isCardPaymentMovement(m) ? [] : [m]
   })
