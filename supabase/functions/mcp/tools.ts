@@ -91,7 +91,8 @@ async function resumenMes(args: Record<string, unknown>, _query: Query, ledger: 
   const now = typeof mes === 'string' ? parseMonth(mes) : null
   if (!now) return text('mes inválido: usa el formato YYYY-MM, p. ej. 2026-11.', true)
   // GAS-01jm-T03: todo el historial y no solo el mes: la cuota de este mes puede venir de una compra de hasta 12 meses antes.
-  const rows = monthlyCharges((await ledger()).transactions)
+  // GAS-02jm-T01: la hora real, no el día 15 del mes pedido: un mes pasado cuenta todas sus cuotas.
+  const rows = monthlyCharges((await ledger()).transactions, new Date())
   const stats = monthStats(rows, now)
   return text({
     mes, moneda: 'CRC', ingresos: signed(stats.incomeCents), gastos: signed(stats.expenseCents), neto: signed(stats.netCents),

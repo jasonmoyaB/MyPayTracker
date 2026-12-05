@@ -15,7 +15,7 @@ export function budgetStatus(budgets: Budget[], movements: BudgetMovement[], now
   const categoryOf = categorize(movements)
   const { startMs, endMs } = costaRicaMonth(now)
   const spent = new Map<Category | null, number>()
-  for (const m of monthlyCharges(movements)) {
+  for (const m of monthlyCharges(movements, now)) {
     const at = Date.parse(m.occurredAt)
     if (m.direction !== 'out' || m.currency !== 'CRC' || at < startMs || at >= endMs) continue
     const c = categoryOf(m)
