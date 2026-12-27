@@ -57,6 +57,13 @@ export function paidUntil(cardPaidThrough: string | null | undefined, now: Date)
   return cardPaidThrough ? new Date(cardPaidThrough) : now
 }
 
+// TC-13jm-T01: la cuota pagada queda fechada en su 20; si el saldo de cuenta se guardó después, summarizeFromAccount
+// la descarta como si ya estuviera dentro. Se baja el ancla (mismo asOf) para que el pago se reste una vez.
+export function accountAfterCardPayment(account: { cents: number; asOf: string } | null, dueAt: string, crcCents: number) {
+  if (!account || Date.parse(dueAt) > Date.parse(account.asOf)) return null
+  return { cents: account.cents - crcCents, asOf: account.asOf }
+}
+
 // TC-01jm-T02: la compra con tarjeta es un gasto cuya fecha efectiva es su pago. Así el ancla de
 // saldo de cuenta (BAL-01jm) no la resta dos veces si es posterior al pago.
 // TC-10jm-T02: `paidThrough` (de paidUntil) y no `now`: la cuota vencida sin marcar sigue en `pending`.

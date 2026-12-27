@@ -52,8 +52,9 @@ export function CardPaidButton({ pending, now, onSaved }: { pending: Pending; no
     // CRC y USD nunca se suman.
     const amount = [[pending.scheduleCrc[dueAt], 'CRC'] as const, [pending.scheduleUsd[dueAt], 'USD'] as const]
       .filter(([cents]) => cents > 0).map(([cents, c]) => formatMoney(cents, c)).join(' y ')
-    if (!confirm(`¿Ya pagaste la tarjeta del ${formatDay(dueAt)} (${amount})? No se puede deshacer.`)) return
-    if (await saveWithToast(() => saveCardPaidThrough(dueAt), toast, 'Pago de la tarjeta registrado')) return
+    // TC-13jm-T01: marcar antes de volver a copiar el saldo del BAC; si no, el pago se resta dos veces.
+    if (!confirm(`¿Ya pagaste la tarjeta del ${formatDay(dueAt)} (${amount})? Se resta de tu saldo. Márcalo antes de actualizar el saldo de la cuenta. No se puede deshacer.`)) return
+    if (await saveWithToast(() => saveCardPaidThrough(dueAt, pending.scheduleCrc[dueAt] ?? 0), toast, 'Pago de la tarjeta registrado')) return
     onSaved()
   }
   return <button type="button" onClick={() => void pay(dueAt)}>Ya pagué</button>

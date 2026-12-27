@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { creditDueAt, dueBy, installmentDues, nextCutAt, nextPayDay, ongoingPurchase, paidUntil, pendingPurchases, splitCredit, type CreditMovement } from './credit'
+import { accountAfterCardPayment, creditDueAt, dueBy, installmentDues, nextCutAt, nextPayDay, ongoingPurchase, paidUntil, pendingPurchases, splitCredit, type CreditMovement } from './credit'
 import { summarize, summarizeFromAccount } from './summary'
 
 const at = (iso: string) => Date.parse(iso)
@@ -187,5 +187,22 @@ describe('TC-10jm-T02: la cuota vencida sigue en deuda hasta marcar el pago', ()
     expect(paidUntil(null, now)).toBe(now)
     expect(paidUntil(undefined, now)).toBe(now)
     expect(splitCredit([nov], paidUntil(null, now)).pending.crcCents).toBe(0)
+  })
+})
+
+describe('TC-13jm-T01: "Ya pagué" con saldo de cuenta posterior al 20', () => {
+  const due = '2026-12-20T06:00:00.000Z'
+  it('AC-1: saldo del 22/12 en ₡170 000, cuota ₡120 000 → ₡50 000 y el saldo resultante baja', () => {
+    const account = { cents: 170_000_00, asOf: '2026-12-22T15:00:00+00:00' }
+    const adjusted = accountAfterCardPayment(account, due, 120_000_00)
+    expect(adjusted).toEqual({ cents: 50_000_00, asOf: account.asOf })
+    const paid = [{ amountCents: 120_000_00, direction: 'out' as const, currency: 'CRC' as const, occurredAt: due }]
+    expect(summarizeFromAccount(adjusted!.cents, adjusted!.asOf, paid).balanceCrcCents).toBe(50_000_00)
+  })
+  it('AC-2: saldo anterior al 20 → no se ajusta (la cuota la resta su fecha)', () => {
+    expect(accountAfterCardPayment({ cents: 170_000_00, asOf: '2026-12-15T15:00:00+00:00' }, due, 120_000_00)).toBeNull()
+  })
+  it('AC-3: sin saldo de cuenta → nada que ajustar', () => {
+    expect(accountAfterCardPayment(null, due, 120_000_00)).toBeNull()
   })
 })
