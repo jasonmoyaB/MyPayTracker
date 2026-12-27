@@ -1,3 +1,4 @@
+import { accountAfterCardPayment } from '../domain/credit'
 import { centsToNumeric, numericToCents } from '../domain/money'
 import { supabase } from './supabase'
 
@@ -48,6 +49,8 @@ export function saveUsdRateCents(cents: number): Promise<void> {
 }
 
 // TC-10jm-T03: marca pagado el ciclo que vence en `dueAt` (un 20) y todos los anteriores.
-export function saveCardPaidThrough(dueAt: string): Promise<void> {
-  return upsertSettings({ card_paid_through: dueAt })
+// TC-13jm-T01: en el mismo upsert baja el saldo de cuenta si es posterior al 20; account_balance_at no cambia.
+export async function saveCardPaidThrough(dueAt: string, crcCents: number): Promise<void> {
+  const account = accountAfterCardPayment((await getSettings()).account, dueAt, crcCents)
+  return upsertSettings({ card_paid_through: dueAt, ...(account && { account_balance: centsToNumeric(account.cents) }) })
 }
